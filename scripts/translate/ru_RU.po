@@ -210,7 +210,7 @@ msgstr "Выбор миссии"
 #: menus/options.lua:546 menus/options.lua:636 menus/options.lua:783
 #: menus/replay.lua:38 menus/replay.lua:80 menus/save.lua:89
 msgid "Cancel (~<Esc~>)"
-msgstr "Отмена (Esc)"
+msgstr "Отмена"
 
 #: guichan.lua:1091
 msgid "~<Single Player~>"
@@ -1207,7 +1207,7 @@ msgstr "Сохранить игру"
 #: menus/editor.lua:152 menus/editor.lua:232 menus/replay.lua:60
 #: menus/save.lua:87
 msgid "~!Save"
-msgstr "Сохранить (~!S)"
+msgstr "~!Сохранить"
 
 #: menus/editor.lua:175 menus/editor.lua:266 menus/save.lua:21
 msgid "File exists, are you sure ?"
@@ -1620,7 +1620,7 @@ msgstr "Еще (~!N)"
 
 #: menus/help.lua:159
 msgid "Close (~<Esc~>)"
-msgstr "Закрыть (~<Esc~>)"
+msgstr "Закрыть"
 
 #: menus/load.lua:40
 msgid "Load Game"
@@ -1628,7 +1628,7 @@ msgstr "Прочитать игру"
 
 #: menus/load.lua:60
 msgid "~!Load"
-msgstr "Прочитать (~!L)"
+msgstr "~!Загрузить"
 
 #: menus/network.lua:86
 msgid "AIs:"
@@ -1812,7 +1812,7 @@ msgstr "Пароль :"
 
 #: menus/network.lua:833
 msgid "Go ~!Online"
-msgstr "Онлайн-игра (~!O)"
+msgstr "~!Онлайн"
 
 #: menus/network.lua:850
 msgid "Sign up"
