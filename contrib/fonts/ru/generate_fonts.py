@@ -1,16 +1,16 @@
-﻿#!/usr/bin/env python3
-"""Generate the CP866 Cyrillic title fonts from PT Serif Bold.
+#!/usr/bin/env python3
+"""Generate the bundled CP866 bitmap fonts from PT Serif Bold.
 
 The generated PNGs are committed to the repository. This script is an
-offline regeneration helper only; it is not called during the build or at
-runtime.
+offline regeneration helper only; it is not needed when building, extracting
+or running the game.
 
 Usage:
-    python generate_titles.py <PT_Serif-Bold.ttf> <output_dir>
+    python generate_fonts.py <PT_Serif-Bold.ttf> <output_dir>
 
 All glyphs (ASCII and Cyrillic) are rendered from PT Serif Bold, which is
-distributed under the SIL Open Font License 1.1 (see OFL.txt). No glyphs
-from the original Warcraft II title fonts are used.
+distributed under the SIL Open Font License 1.1 (see OFL.txt). No glyphs or
+palette data from the original Warcraft II fonts are used.
 """
 from pathlib import Path
 import sys
@@ -26,8 +26,16 @@ NEEDED_CODES = (
 )
 
 CONFIG = {
-    "small-title": dict(gw=32, gh=35, size=26, baseline=28),
-    "large-title": dict(gw=52, gh=50, size=40, baseline=40),
+    "game": dict(gw=13, gh=14, size=11, baseline=12, shadow=True, maxw=12,
+                 levels=((225, 1), (150, 2), (90, 3), (35, 4)), fill_threshold=35),
+    "large": dict(gw=17, gh=17, size=13, baseline=13, shadow=True, maxw=16,
+                  levels=((225, 1), (150, 2), (90, 3), (35, 4)), fill_threshold=35),
+    "small": dict(gw=7, gh=6, size=5, baseline=5, shadow=False, maxw=7,
+                  levels=((130, 2), (70, 3), (25, 4)), fill_threshold=35),
+    "small-title": dict(gw=32, gh=35, size=26, baseline=28, shadow=True, maxw=30,
+                        levels=((220, 1), (160, 2), (100, 3), (45, 4)), fill_threshold=45),
+    "large-title": dict(gw=52, gh=50, size=40, baseline=40, shadow=True, maxw=50,
+                        levels=((220, 1), (160, 2), (100, 3), (45, 4)), fill_threshold=45),
 }
 
 # Font pixels use palette indices 0-5; index 255 is transparent. The game
@@ -56,6 +64,12 @@ def build(ttf: str, out_dir: Path, name: str, cfg: dict) -> None:
 
     font = ImageFont.truetype(ttf, cfg["size"])
 
+    def alpha_to_index(alpha: int) -> int:
+        for threshold, index in cfg["levels"]:
+            if alpha >= threshold:
+                return index
+        return 0
+
     for code in NEEDED_CODES:
         char = bytes([code]).decode("cp866")
         pad = 48
@@ -67,9 +81,8 @@ def build(ttf: str, out_dir: Path, name: str, cfg: dict) -> None:
         left, top, right, bottom = bbox
         crop = img.crop(bbox)
         cw, ch = crop.size
-        maxw = gw - 2
-        if cw > maxw:
-            crop = crop.resize((maxw, ch), Image.LANCZOS)
+        if cw > cfg["maxw"]:
+            crop = crop.resize((cfg["maxw"], ch), Image.LANCZOS)
             cw, ch = crop.size
         cell_top = top - pad
         if cell_top + ch > gh:
@@ -79,29 +92,24 @@ def build(ttf: str, out_dir: Path, name: str, cfg: dict) -> None:
             ty = cell_top + yy
             if 0 <= ty < gh:
                 for xx in range(cw):
-                    mask[ty][xx] = crop.getpixel((xx, yy))
+                    if xx < gw:
+                        mask[ty][xx] = crop.getpixel((xx, yy))
 
         cell = [[0] * gw for _ in range(gh)]
         filled = [[False] * gw for _ in range(gh)]
         for yy in range(gh):
             for xx in range(gw):
                 alpha = mask[yy][xx]
-                if alpha >= 45:
+                if alpha >= cfg["fill_threshold"]:
                     filled[yy][xx] = True
-                if alpha >= 220:
-                    cell[yy][xx] = 1
-                elif alpha >= 160:
-                    cell[yy][xx] = 2
-                elif alpha >= 100:
-                    cell[yy][xx] = 3
-                elif alpha >= 45:
-                    cell[yy][xx] = 4
-        # shadow to the top-left, matching the bundled small/large fonts
-        for yy in range(gh):
-            for xx in range(gw):
-                if not filled[yy][xx]:
-                    if (xx > 0 and yy > 0 and filled[yy - 1][xx - 1]) or (xx > 0 and filled[yy][xx - 1]):
-                        cell[yy][xx] = 5
+                cell[yy][xx] = alpha_to_index(alpha)
+        if cfg["shadow"]:
+            # shadow to the top-left, matching the other bundled fonts
+            for yy in range(gh):
+                for xx in range(gw):
+                    if not filled[yy][xx]:
+                        if (xx > 0 and yy > 0 and filled[yy - 1][xx - 1]) or (xx > 0 and filled[yy][xx - 1]):
+                            cell[yy][xx] = 5
 
         frame = code - 32
         row, col = divmod(frame, cols)
