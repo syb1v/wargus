@@ -713,7 +713,10 @@ function BuildVideoOptionsMenu()
       {1920, 1080},
       {1920, 1200},
       {1920, 1440},
-      {2560, 1600}
+      {2560, 1440},
+      {2560, 1600},
+      {3440, 1440},
+      {3840, 2160}
    }
    local videoModes = {}
    for _, resolution in ipairs(videoDimensions) do
