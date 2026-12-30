@@ -417,6 +417,26 @@ function GetLogicalResolution(physicalWidth, physicalHeight, requested)
   return width, height, effective
 end
 
+-- Resolve the game's filter preference ("auto", "nearest" or "linear") to one
+-- of the two scaling modes supported by the engine. "auto" keeps pixel-crisp
+-- nearest filtering for integer render scales and uses linear filtering for
+-- fractional scales.
+function ResolveVideoFilter(physicalWidth, physicalHeight, requested, filter)
+  if filter == "nearest" or filter == "linear" then
+    return filter
+  end
+  local width, height = GetLogicalResolution(physicalWidth, physicalHeight, requested)
+  local sx = width > 0 and physicalWidth / width or 1
+  local sy = height > 0 and physicalHeight / height or 1
+  local function isInteger(v)
+    return math.abs(v - math.floor(v + 0.5)) <= 0.01
+  end
+  if isInteger(sx) and isInteger(sy) then
+    return "nearest"
+  end
+  return "linear"
+end
+
 wc2 = {preferences = {}}
 Load("preferences.lua")
 local defaultPreferences = {
@@ -559,7 +579,9 @@ if not useCommandLineResolution then
   SetVideoResolution(logicalVideoWidth, logicalVideoHeight)
 end
 if SetVideoScaleQuality then
-  SetVideoScaleQuality(wc2.preferences.VideoFilter or "auto")
+  SetVideoScaleQuality(ResolveVideoFilter(
+    physicalVideoWidth, physicalVideoHeight, wc2.preferences.UIScale or 0,
+    wc2.preferences.VideoFilter or "auto"))
 end
 
 UI.ButtonPanel.ShowCommandKey = wc2.preferences.ShowCommandKey
