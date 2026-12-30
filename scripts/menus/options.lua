@@ -665,18 +665,8 @@ function RunSpeedsMenu()
 end
 
 function SetVideoSize(width, height, keep_ratio)
-   if (Video:ResizeScreen(width, height) == false) then
-      return
-   end
-   if keep_ratio then
-     bckground:ResizeKeepRatio(Video.Width, Video.Height)
-   else
-     bckground:Resize(Video.Width, Video.Height)
-   end
-   backgroundWidget = ImageWidget(bckground)
-   Load("scripts/ui.lua")
-   wc2.preferences.VideoWidth = Video.RealWidth
-   wc2.preferences.VideoHeight = Video.RealHeight
+   wc2.preferences.VideoWidth = width
+   wc2.preferences.VideoHeight = height
    wc2.preferences.KeepRatio = keep_ratio == true
    SavePreferences()
 end
@@ -741,7 +731,7 @@ function BuildVideoOptionsMenu()
    local function cb(s)
       local i = videoList:getSelected() + 1
       SetVideoSize(videoModes[i][1], videoModes[i][2], videoModes[i][3])
-      menu:stop(1)
+      RunConfirmRestart(menu)
    end
    videoList:setActionCallback(cb)
 
@@ -772,34 +762,39 @@ function BuildVideoOptionsMenu()
       end
    end)
 
-   -- Scaling filter used when the logical frame is stretched to the window.
-   local filterLabels = {_("Auto"), _("Nearest"), _("Linear")}
-   local filterValues = {"auto", "nearest", "linear"}
-   local function currentFilterIndex()
-      local cur = wc2.preferences.VideoFilter or "auto"
-      for i, v in ipairs(filterValues) do
-         if v == cur then
-            return i
+   -- Scaling filter used when the logical frame is stretched to the window
+   -- (requires engine support for SetVideoScaleQuality).
+   if SetVideoScaleQuality then
+      local filterLabels = {_("Auto"), _("Nearest"), _("Linear")}
+      local filterValues = {"auto", "nearest", "linear"}
+      local function currentFilterIndex()
+         local cur = wc2.preferences.VideoFilter or "auto"
+         for i, v in ipairs(filterValues) do
+            if v == cur then
+               return i
+            end
          end
+         return 1
       end
-      return 1
+
+      menu:addLabel(_("Filter:"), offx + 232, offy + 95, Fonts["game"], false)
+      local filterDropDown = menu:addDropDown(filterLabels, offx + 232, offy + 113, function(dd) end)
+      filterDropDown:setSize(106, 16)
+      filterDropDown:setSelected(currentFilterIndex() - 1)
+      filterDropDown:setActionCallback(function()
+         local val = filterValues[filterDropDown:getSelected() + 1]
+         if wc2.preferences.VideoFilter ~= val then
+            wc2.preferences.VideoFilter = val
+            SavePreferences()
+            RunConfirmRestart(menu)
+         end
+      end)
    end
 
-   menu:addLabel(_("Filter:"), offx + 232, offy + 95, Fonts["game"], false)
-   local filterDropDown = menu:addDropDown(filterLabels, offx + 232, offy + 113, function(dd) end)
-   filterDropDown:setSize(106, 16)
-   filterDropDown:setSelected(currentFilterIndex() - 1)
-   filterDropDown:setActionCallback(function()
-      local val = filterValues[filterDropDown:getSelected() + 1]
-      if wc2.preferences.VideoFilter ~= val then
-         wc2.preferences.VideoFilter = val
-         SavePreferences()
-         RunConfirmRestart(menu)
-      end
-   end)
-
-   menu:addLabel(string.format("Render: %dx%d", Video.Width, Video.Height), offx + 232, offy + 143, Fonts["small"], false)
-   menu:addLabel(string.format("Scale: %.2fx", GetUIScale()), offx + 232, offy + 154, Fonts["small"], false)
+   local renderWidth, renderHeight, renderScale = GetLogicalResolution(
+      wc2.preferences.VideoWidth, wc2.preferences.VideoHeight, wc2.preferences.UIScale or 0)
+   menu:addLabel(string.format("Render: %dx%d", renderWidth, renderHeight), offx + 232, offy + 143, Fonts["small"], false)
+   menu:addLabel(string.format("Scale: %.2fx", renderScale), offx + 232, offy + 154, Fonts["small"], false)
 
    b = menu:addImageCheckBox(_("Full Screen"), offx + 17, offy + 55 + 26*7 + 14, offi, offi2, oni, oni2,
 			     function()
