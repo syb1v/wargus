@@ -41,14 +41,15 @@ if useBundledCyrillicFonts then
   CFont:New("large", CGraphic:New("ui/fonts/ru/large.png", 17, 17))
   CFont:New("small", CGraphic:New("ui/fonts/ru/small.png", 7, 6))
   CFont:New("game", CGraphic:New("ui/fonts/ru/game.png", 13, 14))
+  CFont:New("small-title", CGraphic:New("ui/fonts/ru/small-title.png", 32, 35))
+  CFont:New("large-title", CGraphic:New("ui/fonts/ru/large-title.png", 52, 50))
 else
   CFont:New("large", CGraphic:New("ui/fonts/large.png", 17, 17))
   CFont:New("small", CGraphic:New("ui/fonts/small.png", 7, 6))
   CFont:New("game", CGraphic:New("ui/fonts/game.png", wargus.game_font_width, 14))
+  CFont:New("small-title", CGraphic:New("ui/fonts/small_episode_titles.png", 32, 35))
+  CFont:New("large-title", CGraphic:New("ui/fonts/large_episode_titles.png", 52, 50))
 end
-
-CFont:New("small-title", CGraphic:New("ui/fonts/small_episode_titles.png", 32, 35))
-CFont:New("large-title", CGraphic:New("ui/fonts/large_episode_titles.png", 52, 50))
 
 --	FIXME: only yellow, white, and grey are correct.
 

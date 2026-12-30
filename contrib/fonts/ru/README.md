@@ -17,6 +17,8 @@ Warcraft II fonts), 15 rows in total so that all CP866 code points
 | `game.png`  | 13x14      | 11 px     | ASCII glyphs from the original Warcraft II font, Cyrillic from PT Serif Bold |
 | `large.png` | 17x17      | 13 px     | same                           |
 | `small.png` | 7x6        | 5 px      | same                           |
+| `small-title.png` | 32x35 | 26 px    | campaign act titles, ASCII from the original episode title font |
+| `large-title.png` | 52x50 | 40 px    | campaign chapter titles, ASCII from the original episode title font |
 
 ASCII glyphs (0x20-0x7F) are kept from the original Warcraft II fonts so that
 the Latin text stays unchanged. Cyrillic glyphs are placed at their CP866
