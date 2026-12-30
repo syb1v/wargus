@@ -1,67 +1,63 @@
 ﻿#!/usr/bin/env python3
-"""Generate CP866 Cyrillic versions of the episode title fonts.
+"""Generate the CP866 Cyrillic title fonts from PT Serif Bold.
+
+The generated PNGs are committed to the repository. This script is an
+offline regeneration helper only; it is not called during the build or at
+runtime.
 
 Usage:
-    python generate_titles.py <original_fonts_dir> <PT_Serif-Bold.ttf> <output_dir>
+    python generate_titles.py <PT_Serif-Bold.ttf> <output_dir>
 
-<original_fonts_dir> must contain small_episode_titles.png and
-large_episode_titles.png extracted from Warcraft II. ASCII glyphs are kept
-from those files, Cyrillic glyphs are rendered with PT Serif Bold.
+All glyphs (ASCII and Cyrillic) are rendered from PT Serif Bold, which is
+distributed under the SIL Open Font License 1.1 (see OFL.txt). No glyphs
+from the original Warcraft II title fonts are used.
 """
 from pathlib import Path
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
+# ASCII plus the Cyrillic letters used by the CP866 layout.
 NEEDED_CODES = (
-    list(range(0x80, 0xB0)) + list(range(0xE0, 0xF0)) + [0xF0, 0xF1, 0xF8, 0xFC]
+    list(range(0x20, 0x7F))
+    + list(range(0x80, 0xB0))
+    + list(range(0xE0, 0xF0))
+    + [0xF0, 0xF1, 0xF8, 0xFC]
 )
 
 CONFIG = {
-    "small-title": dict(src="small_episode_titles.png", gw=32, gh=35, size=26, baseline=28),
-    "large-title": dict(src="large_episode_titles.png", gw=52, gh=50, size=40, baseline=40),
+    "small-title": dict(gw=32, gh=35, size=26, baseline=28),
+    "large-title": dict(gw=52, gh=50, size=40, baseline=40),
 }
 
+# Font pixels use palette indices 0-5; index 255 is transparent. The game
+# replaces colors 0-5 with the active font color, so these are only for preview.
+PALETTE = [
+    (0, 0, 0),
+    (255, 255, 255),
+    (220, 220, 220),
+    (180, 180, 180),
+    (130, 130, 130),
+    (60, 60, 60),
+]
+TRANSPARENT = 255
 
-def build(src_dir: Path, ttf: str, out_dir: Path, name: str, cfg: dict) -> None:
-    orig = Image.open(src_dir / cfg["src"])
-    if orig.mode != "P":
-        raise SystemExit(f"{cfg['src']}: expected paletted image")
-    palette = orig.getpalette()
-    transparency = orig.info.get("transparency")
+
+def build(ttf: str, out_dir: Path, name: str, cfg: dict) -> None:
     gw, gh = cfg["gw"], cfg["gh"]
-    rows = 15
-    width = gw * rows
-    if orig.size[0] != width:
-        raise SystemExit(f"{cfg['src']}: unexpected width {orig.size[0]}")
-
-    out = Image.new("P", (width, rows * gh), 255)
+    cols = rows = 15
+    width = gw * cols
+    out = Image.new("P", (width, rows * gh), TRANSPARENT)
+    palette = [0] * (256 * 3)
+    for index, color in enumerate(PALETTE):
+        palette[index * 3:index * 3 + 3] = color
     out.putpalette(palette)
     dst = out.load()
-    src = orig.load()
-    for y in range(min(orig.size[1], rows * gh)):
-        for x in range(width):
-            dst[x, y] = src[x, y]
 
     font = ImageFont.truetype(ttf, cfg["size"])
 
-    def clear_code(code: int) -> None:
-        frame = code - 32
-        if frame < 0:
-            return
-        row, col = divmod(frame, 15)
-        if row >= rows:
-            return
-        for yy in range(gh):
-            for xx in range(gw):
-                dst[col * gw + xx, row * gh + yy] = 255
-
-    for code in range(0x80, 0x100):
-        clear_code(code)
-
     for code in NEEDED_CODES:
         char = bytes([code]).decode("cp866")
-        clear_code(code)
         pad = 48
         img = Image.new("L", (gw + 2 * pad, gh + 2 * pad), 0)
         ImageDraw.Draw(img).text((pad, pad + cfg["baseline"]), char, font=font, fill=255, anchor="ls")
@@ -108,27 +104,24 @@ def build(src_dir: Path, ttf: str, out_dir: Path, name: str, cfg: dict) -> None:
                         cell[yy][xx] = 5
 
         frame = code - 32
-        row, col = divmod(frame, 15)
+        row, col = divmod(frame, cols)
         for yy in range(gh):
             for xx in range(gw):
                 value = cell[yy][xx]
-                dst[col * gw + xx, row * gh + yy] = 255 if value == 0 else value
+                dst[col * gw + xx, row * gh + yy] = TRANSPARENT if value == 0 else value
 
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{name}.png"
-    if transparency is not None:
-        out.save(path, transparency=transparency, optimize=True)
-    else:
-        out.save(path, optimize=True)
+    out.save(path, transparency=TRANSPARENT, optimize=True)
     print(f"built {path} ({out.size[0]}x{out.size[1]})")
 
 
 def main() -> None:
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 3:
         raise SystemExit(__doc__)
-    src_dir, ttf, out_dir = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    ttf, out_dir = sys.argv[1], Path(sys.argv[2])
     for name, cfg in CONFIG.items():
-        build(src_dir, ttf, out_dir, name, cfg)
+        build(ttf, out_dir, name, cfg)
 
 
 if __name__ == "__main__":

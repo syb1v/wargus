@@ -17,10 +17,19 @@ Warcraft II fonts), 15 rows in total so that all CP866 code points
 | `game.png`  | 13x14      | 11 px     | ASCII glyphs from the original Warcraft II font, Cyrillic from PT Serif Bold |
 | `large.png` | 17x17      | 13 px     | same                           |
 | `small.png` | 7x6        | 5 px      | same                           |
-| `small-title.png` | 32x35 | 26 px    | campaign act titles, ASCII from the original episode title font |
-| `large-title.png` | 52x50 | 40 px    | campaign chapter titles, ASCII from the original episode title font |
+| `small-title.png` | 32x35 | 26 px    | campaign act titles, entirely rendered from PT Serif Bold |
+| `large-title.png` | 52x50 | 40 px    | campaign chapter titles, entirely rendered from PT Serif Bold |
 
-ASCII glyphs (0x20-0x7F) are kept from the original Warcraft II fonts so that
-the Latin text stays unchanged. Cyrillic glyphs are placed at their CP866
+`small-title.png` and `large-title.png` are generated offline from
+**PT Serif Bold** only (both ASCII and Cyrillic glyphs); they do not contain
+glyphs from the original Warcraft II title fonts. The PNGs are checked in and
+the generator is not run during the build or at runtime. To regenerate them
+manually:
+
+    python generate_titles.py /path/to/PT_Serif-Bold.ttf .
+
+ASCII glyphs (0x20-0x7F) of `game.png`, `large.png` and `small.png` are kept
+from the original Warcraft II fonts so that the Latin text stays unchanged.
+Cyrillic glyphs are placed at their CP866
 positions: 0x80-0xAF (А-п), 0xE0-0xEF (р-я), 0xF0 (Ё), 0xF1 (ё), 0xF8 (°),
 0xFC (№).
