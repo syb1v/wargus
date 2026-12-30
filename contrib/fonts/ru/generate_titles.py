@@ -1,122 +1,135 @@
-﻿from PIL import Image, ImageDraw, ImageFont
+﻿#!/usr/bin/env python3
+"""Generate CP866 Cyrillic versions of the episode title fonts.
+
+Usage:
+    python generate_titles.py <original_fonts_dir> <PT_Serif-Bold.ttf> <output_dir>
+
+<original_fonts_dir> must contain small_episode_titles.png and
+large_episode_titles.png extracted from Warcraft II. ASCII glyphs are kept
+from those files, Cyrillic glyphs are rendered with PT Serif Bold.
+"""
 from pathlib import Path
 import sys
 
-TTF = r'C:\Users\Sokol\AppData\Local\Temp\opencode\ptserif\PT_Serif-Web-Bold.ttf'
-SRC = Path(r'C:\Games\Wargus\graphics\ui\fonts')
-OUT = Path(r'C:\Users\Sokol\OneDrive\Документы\Проект по умолчанию\wargus-fix\wargus\contrib\fonts\ru')
-needed_codes = list(range(0x80, 0xB0)) + list(range(0xE0, 0xF0)) + [0xF0, 0xF1, 0xF8, 0xFC]
+from PIL import Image, ImageDraw, ImageFont
+
+NEEDED_CODES = (
+    list(range(0x80, 0xB0)) + list(range(0xE0, 0xF0)) + [0xF0, 0xF1, 0xF8, 0xFC]
+)
 
 CONFIG = {
-    'small-title': dict(src='small_episode_titles.png', gw=32, gh=35, size=26, baseline=28, shadow=True, levels=(220,160,100,45)),
-    'large-title': dict(src='large_episode_titles.png', gw=52, gh=50, size=40, baseline=40, shadow=True, levels=(220,160,100,45)),
+    "small-title": dict(src="small_episode_titles.png", gw=32, gh=35, size=26, baseline=28),
+    "large-title": dict(src="large_episode_titles.png", gw=52, gh=50, size=40, baseline=40),
 }
 
-for name, cfg in CONFIG.items():
-    orig = Image.open(SRC / cfg['src'])
-    assert orig.mode == 'P'
-    pal = orig.getpalette()
-    trns = orig.info.get('transparency')
-    sw, sh = orig.size
-    gw, gh = cfg['gw'], cfg['gh']
-    assert sw == gw * 15 and sh % gh == 0, (name, orig.size)
+
+def build(src_dir: Path, ttf: str, out_dir: Path, name: str, cfg: dict) -> None:
+    orig = Image.open(src_dir / cfg["src"])
+    if orig.mode != "P":
+        raise SystemExit(f"{cfg['src']}: expected paletted image")
+    palette = orig.getpalette()
+    transparency = orig.info.get("transparency")
+    gw, gh = cfg["gw"], cfg["gh"]
     rows = 15
-    out = Image.new('P', (sw, rows * gh), 255)
-    out.putpalette(pal)
-    px = out.load()
+    width = gw * rows
+    if orig.size[0] != width:
+        raise SystemExit(f"{cfg['src']}: unexpected width {orig.size[0]}")
+
+    out = Image.new("P", (width, rows * gh), 255)
+    out.putpalette(palette)
+    dst = out.load()
     src = orig.load()
-    # keep original ASCII/non-CP866 cells (rows as available)
-    for y in range(min(sh, rows * gh)):
-        for x in range(sw):
-            px[x, y] = src[x, y]
+    for y in range(min(orig.size[1], rows * gh)):
+        for x in range(width):
+            dst[x, y] = src[x, y]
 
-    font = ImageFont.truetype(TTF, cfg['size'])
+    font = ImageFont.truetype(ttf, cfg["size"])
 
-    def clear_code(code):
+    def clear_code(code: int) -> None:
         frame = code - 32
         if frame < 0:
             return
-        r, c = divmod(frame, 15)
-        if r >= rows:
+        row, col = divmod(frame, 15)
+        if row >= rows:
             return
         for yy in range(gh):
             for xx in range(gw):
-                px[c * gw + xx, r * gh + yy] = 255
+                dst[col * gw + xx, row * gh + yy] = 255
 
     for code in range(0x80, 0x100):
         clear_code(code)
 
-    a1, a2, a3, a4 = cfg['levels']
-    for code in needed_codes:
-        ch = bytes([code]).decode('cp866')
+    for code in NEEDED_CODES:
+        char = bytes([code]).decode("cp866")
         clear_code(code)
         pad = 48
-        W, H = gw + 2 * pad, gh + 2 * pad
-        img = Image.new('L', (W, H), 0)
-        d = ImageDraw.Draw(img)
-        d.text((pad, pad + cfg['baseline']), ch, font=font, fill=255, anchor='ls')
+        img = Image.new("L", (gw + 2 * pad, gh + 2 * pad), 0)
+        ImageDraw.Draw(img).text((pad, pad + cfg["baseline"]), char, font=font, fill=255, anchor="ls")
         bbox = img.getbbox()
         if bbox is None:
             continue
-        l, t, r, b = bbox
-        crop = img.crop((l, t, r, b))
-        cw, chh = crop.size
-        maxw = gw - (2 if cfg.get('shadow') else 0)
+        left, top, right, bottom = bbox
+        crop = img.crop(bbox)
+        cw, ch = crop.size
+        maxw = gw - 2
         if cw > maxw:
-            crop = crop.resize((maxw, chh), Image.LANCZOS)
-            cw, chh = crop.size
-        cell_top = t - pad
-        # keep glyph inside the cell vertically
-        if cell_top + chh > gh:
-            cell_top = gh - chh
+            crop = crop.resize((maxw, ch), Image.LANCZOS)
+            cw, ch = crop.size
+        cell_top = top - pad
+        if cell_top + ch > gh:
+            cell_top = gh - ch
         mask = [[0] * gw for _ in range(gh)]
-        for yy in range(chh):
+        for yy in range(ch):
             ty = cell_top + yy
-            if not (0 <= ty < gh):
-                continue
-            for xx in range(cw):
-                if 0 <= xx < gw:
+            if 0 <= ty < gh:
+                for xx in range(cw):
                     mask[ty][xx] = crop.getpixel((xx, yy))
 
-        def a2i(a):
-            if a >= a1: return 1
-            if a >= a2: return 2
-            if a >= a3: return 3
-            if a >= a4: return 4
-            return 0
-
         cell = [[0] * gw for _ in range(gh)]
-        fill = [[False] * gw for _ in range(gh)]
+        filled = [[False] * gw for _ in range(gh)]
         for yy in range(gh):
             for xx in range(gw):
-                a = mask[yy][xx]
-                if a >= a4:
-                    fill[yy][xx] = True
-                idx = a2i(a)
-                if idx:
-                    cell[yy][xx] = idx
-        if cfg.get('shadow'):
-            for yy in range(gh):
-                for xx in range(gw):
-                    if not fill[yy][xx]:
-                        s = False
-                        if xx - 1 >= 0 and yy - 1 >= 0 and fill[yy - 1][xx - 1]:
-                            s = True
-                        if xx - 1 >= 0 and fill[yy][xx - 1]:
-                            s = True
-                        if s:
-                            cell[yy][xx] = 5
-        frame = code - 32
-        r, c = divmod(frame, 15)
+                alpha = mask[yy][xx]
+                if alpha >= 45:
+                    filled[yy][xx] = True
+                if alpha >= 220:
+                    cell[yy][xx] = 1
+                elif alpha >= 160:
+                    cell[yy][xx] = 2
+                elif alpha >= 100:
+                    cell[yy][xx] = 3
+                elif alpha >= 45:
+                    cell[yy][xx] = 4
+        # shadow to the top-left, matching the bundled small/large fonts
         for yy in range(gh):
             for xx in range(gw):
-                v = cell[yy][xx]
-                px[c * gw + xx, r * gh + yy] = 255 if v == 0 else v
+                if not filled[yy][xx]:
+                    if (xx > 0 and yy > 0 and filled[yy - 1][xx - 1]) or (xx > 0 and filled[yy][xx - 1]):
+                        cell[yy][xx] = 5
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    dst = OUT / (name + '.png')
-    if trns is not None:
-        out.save(dst, transparency=trns, optimize=True)
+        frame = code - 32
+        row, col = divmod(frame, 15)
+        for yy in range(gh):
+            for xx in range(gw):
+                value = cell[yy][xx]
+                dst[col * gw + xx, row * gh + yy] = 255 if value == 0 else value
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{name}.png"
+    if transparency is not None:
+        out.save(path, transparency=transparency, optimize=True)
     else:
-        out.save(dst, optimize=True)
-    print('built', name, out.size, '->', dst, dst.stat().st_size)
+        out.save(path, optimize=True)
+    print(f"built {path} ({out.size[0]}x{out.size[1]})")
+
+
+def main() -> None:
+    if len(sys.argv) != 4:
+        raise SystemExit(__doc__)
+    src_dir, ttf, out_dir = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    for name, cfg in CONFIG.items():
+        build(src_dir, ttf, out_dir, name, cfg)
+
+
+if __name__ == "__main__":
+    main()

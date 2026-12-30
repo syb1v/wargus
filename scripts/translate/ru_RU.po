@@ -210,7 +210,7 @@ msgstr "Выбор миссии"
 #: menus/options.lua:546 menus/options.lua:636 menus/options.lua:783
 #: menus/replay.lua:38 menus/replay.lua:80 menus/save.lua:89
 msgid "Cancel (~<Esc~>)"
-msgstr "Отмена (~<Esc~>)"
+msgstr "Отмена (Esc)"
 
 #: guichan.lua:1091
 msgid "~<Single Player~>"
@@ -1972,7 +1972,7 @@ msgstr "уголки"
 
 #: menus/options.lua:335
 msgid "Selection style:"
-msgstr "Тип выделения:"
+msgstr "Выделение:"
 
 #: menus/options.lua:344
 msgid "single"
@@ -1996,7 +1996,7 @@ msgstr "четыре"
 
 #: menus/options.lua:345
 msgid "Viewport mode:"
-msgstr "Кол-во экранов:"
+msgstr "Экраны:"
 
 #: menus/options.lua:357
 msgid "Shader:"
@@ -2008,11 +2008,11 @@ msgstr "улучшенный"
 
 #: menus/options.lua:382 menus/options.lua:459
 msgid "Fog of War type:"
-msgstr "Тип тумана войны:"
+msgstr "Туман войны:"
 
 #: menus/options.lua:391
 msgid "Bilinear fog"
-msgstr "Билинейный туман"
+msgstr "Билин. туман"
 
 #: menus/options.lua:398
 msgid "~!* - requires restart"
@@ -3162,7 +3162,7 @@ msgstr "Учитывать возвышенности"
 
 #: menus/options.lua:402
 msgid "Hardware cursor"
-msgstr "Аппаратный курсор"
+msgstr "Аппар. курсор"
 
 #: menus/editor.lua:12
 msgid "Map description:"

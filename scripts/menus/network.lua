@@ -888,7 +888,7 @@ function RunMultiPlayerGameMenu(s)
   end)
   local signupLabel = menu:addLabel(
      _("Sign up"),
-     loginBtn:getWidth() + loginBtn:getX() + loginBtn:getWidth() / 2,
+     loginBtn:getX() + loginBtn:getWidth() + 8,
      loginBtn:getY() + loginBtn:getHeight() / 4)
   local signUpCb = function(evt, btn, cnt)
      if evt == "mouseClick" then
