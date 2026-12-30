@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         platform: [linux, macos, windows]
-    uses: Wargus/stratagus/.github/workflows/game-build.yml@master
+    uses: syb1v/stratagus/.github/workflows/game-build.yml@master
     with:
       game_id: wargus
       game_name: Wargus

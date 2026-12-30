@@ -433,6 +433,8 @@ local defaultPreferences = {
 	VideoFullScreen = false,
 	VideoHeight = 480,
 	VideoWidth = 640,
+	UIScale = 0,                    --  0 = automatic UI/render scale, otherwise 1..4
+	VideoFilter = "auto",           --  "auto", "nearest" or "linear"
 	VideoShader = "none",
 	ViewportMode = 0,
 	ServerList = {},
@@ -510,6 +512,8 @@ SetMouseScrollSpeedDefault(wc2.preferences.MouseScrollSpeedDefault)
 SetMusicEnabled(wc2.preferences.MusicEnabled)
 SetMusicVolume(wc2.preferences.MusicVolume)
 SetTranslationsFiles(wc2.preferences.StratagusTranslation, wc2.preferences.GameTranslation)
+SetUIScale(wc2.preferences.UIScale or 0)
+SetVideoFilter(wc2.preferences.VideoFilter or "auto")
 SetVideoFullScreen(wc2.preferences.VideoFullScreen)
 SetVideoResolution(wc2.preferences.VideoWidth, wc2.preferences.VideoHeight)
 
